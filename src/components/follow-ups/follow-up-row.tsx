@@ -7,7 +7,8 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { Field, Input, Textarea } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import { FOLLOW_UP_TYPE_LABELS, PRIORITY_LABELS } from "@/domain/labels";
 import type { SnoozePreset } from "@/domain/schemas";
 import { formatDate, formatDateTime, formatRelative } from "@/lib/dates";
@@ -163,7 +164,7 @@ function CompleteFollowUpDialog({ item, open, onClose }: { item: InboxItem; open
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Next step" htmlFor={`next-${item.id}`}>
-            <Select id={`next-${item.id}`} value={nextInDays} onChange={(event) => setNextInDays(event.target.value)}>
+            <Select id={`next-${item.id}`} value={nextInDays} onValueChange={(value) => setNextInDays(value)}>
               {NEXT_STEPS.map((step) => (
                 <option key={step.value} value={step.value}>
                   {step.label}

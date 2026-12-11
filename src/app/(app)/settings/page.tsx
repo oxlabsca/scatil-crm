@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 
+import { ApiKeysPanel } from "@/components/settings/api-keys-panel";
 import { MembersPanel, WorkspaceSettingsForm } from "@/components/settings/settings-forms";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { WORKSPACE_ROLE_LABELS } from "@/domain/labels";
 import { can, CAPABILITIES } from "@/domain/permissions";
 import { entriesOf } from "@/lib/options";
+import { env } from "@/env";
 import { requireWorkspaceAccess } from "@/lib/tenant-guard";
+import { SCOPE_DESCRIPTIONS } from "@/server/api/spec";
+import { listApiKeys } from "@/server/repositories/api-keys";
+import { listPendingInvitations } from "@/server/repositories/invitations";
 import { listMembers } from "@/server/repositories/workspace";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -26,7 +31,7 @@ const CAPABILITY_LABELS: Record<keyof typeof CAPABILITIES, string> = {
 
 export default async function SettingsPage() {
   const context = await requireWorkspaceAccess();
-  const members = await listMembers(context);
+  const [members, invitations, keys] = await Promise.all([listMembers(context), listPendingInvitations(context), listApiKeys(context)]);
   const canManage = can(context.role, "workspace.manage");
   const roles = ["owner", "sales_lead", "architect", "read_only"] as const;
 
@@ -37,7 +42,14 @@ export default async function SettingsPage() {
         <WorkspaceSettingsForm workspace={context.workspace} canManage={canManage} />
       </Panel>
       <Panel title={`Members · ${members.length}`}>
-        <MembersPanel members={members} currentUserId={context.userId} canManage={canManage} />
+        <MembersPanel members={members} invitations={invitations} currentUserId={context.userId} canManage={canManage} signUpDisabled={env.DISABLE_SIGNUP} />
+      </Panel>
+      <Panel title="API keys">
+        <ApiKeysPanel
+          keys={keys}
+          canManage={canManage}
+          scopes={entriesOf(SCOPE_DESCRIPTIONS).map(([value, label]) => ({ value, label }))}
+        />
       </Panel>
       <Panel title="What each role can do">
         <div className="overflow-x-auto">

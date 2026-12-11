@@ -1,3 +1,4 @@
+import { CircleDot, FileText, Timer, TrendingUp, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { SearchParams } from "nuqs/server";
@@ -28,6 +29,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const cards: Kpi[] = [
     {
       label: "Active leads",
+      icon: CircleDot,
+      tone: "accent",
       href: "/leads",
       value: kpis.activeLeads.count,
       detail: `${kpis.activeLeads.createdCurrent} new`,
@@ -35,6 +38,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     },
     {
       label: "SLA triage queue",
+      icon: Timer,
+      tone: "warning",
       href: "/leads?status=unassigned",
       value: kpis.slaQueue.untriaged,
       detail: kpis.slaQueue.breached > 0 ? `${kpis.slaQueue.breached} past the ${context.workspace.slaResponseHours}h SLA` : `All inside the ${context.workspace.slaResponseHours}h SLA`,
@@ -42,6 +47,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     },
     {
       label: "Proposals out",
+      icon: FileText,
+      tone: "accent",
       href: "/estimates?status=sent,client_viewed",
       value: kpis.proposalsOut.count,
       detail: (
@@ -53,6 +60,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     },
     {
       label: `Won, last ${DASHBOARD_PERIOD_DAYS}d`,
+      icon: Trophy,
+      tone: "success",
       href: "/deals?closed=true&view=table",
       value: <Money cents={kpis.won.tcvCents} currency={currency} format="compact" />,
       detail: (
@@ -64,6 +73,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     },
     {
       label: "Weighted forecast",
+      icon: TrendingUp,
+      tone: "accent",
       href: "/deals?view=table",
       value: <Money cents={kpis.forecast.weightedCents} currency={currency} format="compact" />,
       detail: (

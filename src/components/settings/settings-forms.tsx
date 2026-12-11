@@ -1,10 +1,16 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FormError, Input, Select } from "@/components/ui/form";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, FormError, Input } from "@/components/ui/form";
+import { MicroLabel } from "@/components/ui/panel";
+import { Select } from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
 import type { WorkspaceRole } from "@/db/schema";
 import { WORKSPACE_ROLE_LABELS } from "@/domain/labels";
 import { bpsToInputValue, parsePercentToBps } from "@/domain/money";
@@ -16,8 +22,11 @@ import {
   addMemberAction,
   changeMemberRoleAction,
   removeMemberAction,
+  revokeInvitationAction,
   updateWorkspaceAction,
+  type AddMemberResult,
 } from "@/server/actions/workspace";
+import type { PendingInvitation } from "@/server/repositories/invitations";
 import type { MemberRow } from "@/server/repositories/workspace";
 
 export function WorkspaceSettingsForm({ workspace, canManage }: { workspace: WorkspaceSettings; canManage: boolean }) {
@@ -76,38 +85,67 @@ export function WorkspaceSettingsForm({ workspace, canManage }: { workspace: Wor
   );
 }
 
-export function MembersPanel({ members, currentUserId, canManage }: { members: readonly MemberRow[]; currentUserId: string; canManage: boolean }) {
+export function MembersPanel({
+  members,
+  invitations,
+  currentUserId,
+  canManage,
+  signUpDisabled,
+}: {
+  members: readonly MemberRow[];
+  invitations: readonly PendingInvitation[];
+  currentUserId: string;
+  canManage: boolean;
+  signUpDisabled: boolean;
+}) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<WorkspaceRole>("sales_lead");
-  const add = useAction(addMemberAction, { toastErrors: false, successMessage: "Member added", onSuccess: () => setEmail("") });
+  const [invited, setInvited] = useState<Extract<AddMemberResult, { outcome: "invited" }> | null>(null);
+  const [copied, setCopied] = useState(false);
+  const { notify } = useToast();
+  const add = useAction(addMemberAction, {
+    toastErrors: false,
+    onSuccess: (result) => {
+      setEmail("");
+      if (result.outcome === "invited") {
+        setCopied(false);
+        setInvited(result);
+      } else {
+        notify("Member added", "success");
+      }
+    },
+  });
   const change = useAction(changeMemberRoleAction, { successMessage: "Role updated" });
   const remove = useAction(removeMemberAction, { successMessage: "Member removed. Their open follow-ups are now yours." });
+  const revoke = useAction(revokeInvitationAction, { successMessage: "Invitation revoked" });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <ul className="divide-y divide-hairline rounded-md border border-hairline">
         {members.map((member) => (
-          <li key={member.memberId} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
-            <div className="min-w-0">
-              <p className="truncate text-dense font-medium text-fg">
-                {member.name}
-                {member.userId === currentUserId ? <span className="ml-2 text-caption font-normal text-fg-3">You</span> : null}
-              </p>
-              <p className="num truncate text-caption text-fg-3">
-                {member.email} · joined {formatDateLong(member.joinedAt)}
-              </p>
+          <li key={member.memberId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-3 py-2.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar name={member.name} size="md" />
+              <div className="min-w-0">
+                <p className="truncate text-dense font-medium text-fg">
+                  {member.name}
+                  {member.userId === currentUserId ? <span className="ml-2 text-caption font-normal text-fg-3">You</span> : null}
+                </p>
+                <p className="num truncate text-caption text-fg-3">
+                  {member.email} · joined {formatDateLong(member.joinedAt)}
+                </p>
+              </div>
             </div>
             {canManage ? (
               <div className="flex items-center gap-2">
-                <label>
-                  <span className="sr-only">Role for {member.name}</span>
+                <div className="w-48">
                   <Select
                     value={member.role}
-                    disabled={change.pending}
-                    onChange={(event) => {
-                      if (isKey(WORKSPACE_ROLE_LABELS, event.target.value)) void change.run({ memberId: member.memberId, role: event.target.value });
+                    aria-label={`Role for ${member.name}`}
+                    searchPlaceholder="Search roles"
+                    onValueChange={(value) => {
+                      if (isKey(WORKSPACE_ROLE_LABELS, value)) void change.run({ memberId: member.memberId, role: value });
                     }}
-                    className="h-7 w-44 text-caption"
                   >
                     {entriesOf(WORKSPACE_ROLE_LABELS).map(([value, label]) => (
                       <option key={value} value={value}>
@@ -115,11 +153,12 @@ export function MembersPanel({ members, currentUserId, canManage }: { members: r
                       </option>
                     ))}
                   </Select>
-                </label>
+                </div>
                 <Button
-                  size="sm"
                   variant="ghost"
+                  className="w-20"
                   disabled={remove.pending || member.userId === currentUserId}
+                  title={member.userId === currentUserId ? "You cannot remove yourself" : undefined}
                   onClick={() => remove.run({ memberId: member.memberId })}
                 >
                   Remove
@@ -134,40 +173,112 @@ export function MembersPanel({ members, currentUserId, canManage }: { members: r
         ))}
       </ul>
 
+      {invitations.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <MicroLabel>Pending invitations · {invitations.length}</MicroLabel>
+          <ul className="divide-y divide-hairline rounded-md border border-hairline">
+            {invitations.map((invitation) => (
+              <li key={invitation.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-dense font-medium text-fg">{invitation.email}</p>
+                  <p className="num truncate text-caption text-fg-3">
+                    {WORKSPACE_ROLE_LABELS[invitation.role]} · invited by {invitation.invitedByName} · expires {formatDateLong(invitation.expiresAt)}
+                  </p>
+                </div>
+                {canManage ? (
+                  <Button variant="ghost" className="w-20" disabled={revoke.pending} onClick={() => revoke.run({ invitationId: invitation.id })}>
+                    Revoke
+                  </Button>
+                ) : (
+                  <Badge tone="info">Invited</Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {canManage ? (
         <form
-          className="flex flex-wrap items-end gap-3"
+          className="flex flex-col gap-2 border-t border-hairline pt-4"
           onSubmit={(event) => {
             event.preventDefault();
             void add.run({ email, role });
           }}
         >
-          <Field label="Add a member by email" htmlFor="member-email" error={add.fieldError("email")} hint="They need an account first: ask them to sign up, then add them here." className="min-w-64 flex-1">
-            <Input id="member-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-          </Field>
-          <Field label="Role" htmlFor="member-role" className="w-48">
-            <Select
-              id="member-role"
-              value={role}
-              onChange={(event) => {
-                if (isKey(WORKSPACE_ROLE_LABELS, event.target.value)) setRole(event.target.value);
-              }}
-            >
-              {entriesOf(WORKSPACE_ROLE_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Button type="submit" variant="primary" pending={add.pending} className="mb-5">
-            Add member
-          </Button>
-          <div className="w-full">
-            <FormError message={add.error && Object.keys(add.error.fieldErrors).length === 0 ? add.error.message : null} />
+          {/* One grid row for the three controls, so their boxes share a top and
+              bottom edge; the hint and any error sit below the row, not inside it. */}
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+            <Field label="Invite or add by email" htmlFor="member-email" error={add.fieldError("email")}>
+              <Input id="member-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@company.com" required />
+            </Field>
+            <Field label="Role" htmlFor="member-role">
+              <Select
+                id="member-role"
+                value={role}
+                searchPlaceholder="Search roles"
+                onValueChange={(value) => {
+                  if (isKey(WORKSPACE_ROLE_LABELS, value)) setRole(value);
+                }}
+              >
+                {entriesOf(WORKSPACE_ROLE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Button type="submit" variant="primary" pending={add.pending} className={add.fieldError("email") ? "sm:mb-5.5" : undefined}>
+              Send invitation
+            </Button>
           </div>
+          <p className="text-caption text-fg-3">
+            Someone who already has an account is added straight away. Anyone else is emailed a single-use link to create one.
+            {signUpDisabled ? " Public sign-up is off, so an invitation is the only way in." : null}
+          </p>
+          <FormError message={add.error && Object.keys(add.error.fieldErrors).length === 0 ? add.error.message : null} />
         </form>
       ) : null}
+
+      <Dialog
+        open={invited !== null}
+        onClose={() => setInvited(null)}
+        title="Invitation created"
+        description={invited ? `For ${invited.email}. The link works once and expires in 7 days.` : undefined}
+        footer={
+          <Button variant="primary" onClick={() => setInvited(null)}>
+            Done
+          </Button>
+        }
+      >
+        {invited ? (
+          <div className="flex flex-col gap-4">
+            <p
+              className={`rounded-sm border px-3 py-2 text-dense ${
+                invited.emailed ? "border-success-border bg-success-bg text-success-fg" : "border-warning-border bg-warning-bg text-warning-fg"
+              }`}
+            >
+              {invited.emailed
+                ? "The invitation email was handed to the mail provider."
+                : `The email could not be sent (${invited.emailError ?? "unknown reason"}). Share the link below yourself.`}
+            </p>
+            <Field label="Invitation link" htmlFor="invite-link" hint="Copy it now. Only a hash is stored, so it cannot be shown again; inviting the same address again replaces it.">
+              <div className="flex gap-2">
+                <Input id="invite-link" value={invited.inviteUrl} readOnly onFocus={(event) => event.currentTarget.select()} className="font-mono text-caption" />
+                <Button
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(invited.inviteUrl);
+                    setCopied(true);
+                  }}
+                >
+                  {copied ? <Check aria-hidden className="size-3.5" /> : <Copy aria-hidden className="size-3.5" />}
+                  {copied ? "Copied" : "Copy"}
+                </Button>
+              </div>
+            </Field>
+          </div>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

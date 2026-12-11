@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import {
+  API_KEY_KINDS,
+  API_SCOPES,
   activityEntityTypeEnum,
   billingUnitEnum,
   dealStageEnum,
@@ -299,6 +301,7 @@ export const addMemberInput = z.object({
   email: z.email().trim().toLowerCase(),
   role: z.enum(workspaceRoleEnum.enumValues),
 });
+export const revokeInvitationInput = z.object({ invitationId: z.string().min(1) });
 export const changeMemberRoleInput = z.object({
   memberId: z.string().min(1),
   role: z.enum(workspaceRoleEnum.enumValues),
@@ -325,3 +328,44 @@ export const requestRevisionInput = z.object({
 });
 
 export const searchInput = z.object({ query: z.string().trim().max(80) });
+
+// --- API keys -----------------------------------------------------------------
+
+const webOrigin = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300)
+  .transform((value, context) => {
+    // Browsers send an origin as scheme://host[:port] with no path, so that is
+    // the only form worth storing; anything else could never match.
+    try {
+      const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+      // A real site has a dotted host; "localhost" is allowed for development.
+      const plausibleHost = url.hostname === "localhost" || /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(url.hostname);
+      if ((url.protocol === "https:" || url.protocol === "http:") && plausibleHost) return url.origin;
+    } catch {
+      // Reported below.
+    }
+    context.addIssue({ code: "custom", message: `"${value}" is not a web origin such as https://www.example.com` });
+    return z.NEVER;
+  });
+
+export const createApiKeyInput = z
+  .object({
+    name: requiredText(80),
+    kind: z.enum(API_KEY_KINDS),
+    scopes: z.array(z.enum(API_SCOPES)).max(API_SCOPES.length),
+    allowedOrigins: z.array(webOrigin).max(20).transform((values) => [...new Set(values)]),
+  })
+  .refine((value) => value.kind !== "secret" || value.scopes.length > 0, {
+    message: "Choose at least one permission",
+    path: ["scopes"],
+  })
+  .refine((value) => value.kind !== "publishable" || value.allowedOrigins.length > 0, {
+    message: "Add at least one website this key may be used from",
+    path: ["allowedOrigins"],
+  });
+export type CreateApiKeyInput = z.input<typeof createApiKeyInput>;
+
+export const revokeApiKeyInput = z.object({ id });

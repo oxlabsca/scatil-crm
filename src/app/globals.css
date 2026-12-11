@@ -46,6 +46,30 @@
   --danger-border: oklch(0.86 0.07 25);
   --danger-fg: oklch(0.5 0.17 27);
 
+  /* Data colours. Pipeline stages are ordered, so the open stages step through
+     one blue ramp (later = stronger) and only the two outcomes change hue.
+     The five series hues identify service models and chart series; their order
+     is fixed because adjacent pairs were checked for colour-blind separation. */
+  --stage-discovery: #84b9f3;
+  --stage-technical-scoping: #519ced;
+  --stage-proposal-sent: #257de0;
+  --stage-legal-negotiation: #1757ac;
+  --stage-closed-won: #008a17;
+  --stage-closed-lost: oklch(0.62 0.01 255);
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-1-soft: #9dc8f7;
+  --series-2-soft: #f9b995;
+  --chart-track: oklch(0.95 0.004 250);
+  --chart-grid: oklch(0.9 0.004 250);
+
+  --bg-sidebar: oklch(0.972 0.006 255);
+  --bg-accent-soft: oklch(0.955 0.03 262);
+  --fg-accent: oklch(0.47 0.19 262);
+
   --elevation-popover: 0 4px 12px oklch(0.21 0.01 255 / 0.08);
   --elevation-modal: 0 16px 48px oklch(0.21 0.01 255 / 0.16);
   --scrim: oklch(0.21 0.01 255 / 0.32);
@@ -88,6 +112,26 @@
   --danger-border: oklch(0.42 0.1 25);
   --danger-fg: oklch(0.8 0.11 22);
 
+  --stage-discovery: #1757ac;
+  --stage-technical-scoping: #2370cd;
+  --stage-proposal-sent: #338ced;
+  --stage-legal-negotiation: #84b9f3;
+  --stage-closed-won: #0aac23;
+  --stage-closed-lost: oklch(0.55 0.012 255);
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-1-soft: #1b4f8f;
+  --series-2-soft: #8a4520;
+  --chart-track: oklch(0.26 0.008 255);
+  --chart-grid: oklch(0.32 0.008 255);
+
+  --bg-sidebar: oklch(0.185 0.008 255);
+  --bg-accent-soft: oklch(0.28 0.05 262);
+  --fg-accent: oklch(0.78 0.12 262);
+
   --elevation-popover: 0 4px 12px oklch(0 0 0 / 0.4);
   --elevation-modal: 0 16px 48px oklch(0 0 0 / 0.5);
   --scrim: oklch(0 0 0 / 0.55);
@@ -126,15 +170,35 @@
   --color-danger-border: var(--danger-border);
   --color-danger-fg: var(--danger-fg);
 
+  --color-stage-discovery: var(--stage-discovery);
+  --color-stage-technical-scoping: var(--stage-technical-scoping);
+  --color-stage-proposal-sent: var(--stage-proposal-sent);
+  --color-stage-legal-negotiation: var(--stage-legal-negotiation);
+  --color-stage-closed-won: var(--stage-closed-won);
+  --color-stage-closed-lost: var(--stage-closed-lost);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
+  --color-series-1-soft: var(--series-1-soft);
+  --color-series-2-soft: var(--series-2-soft);
+  --color-chart-track: var(--chart-track);
+  --color-chart-grid: var(--chart-grid);
+  --color-sidebar: var(--bg-sidebar);
+  --color-accent-soft: var(--bg-accent-soft);
+  --color-accent-text: var(--fg-accent);
+
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Type scale: 11px micro-labels to a single 28px hero figure per screen. */
-  --text-micro: 0.6875rem;
+  /* Type scale. Sizes are rem and the root is 17px (see `html` below), so the
+     steps land at roughly 12 / 13 / 14 / 15 / 17 / 21 / 26 / 30 px. */
+  --text-micro: 0.71875rem;
   --text-micro--line-height: 1rem;
-  --text-micro--letter-spacing: 0.04em;
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1rem;
+  --text-micro--letter-spacing: 0.03em;
+  --text-caption: 0.78125rem;
+  --text-caption--line-height: 1.0625rem;
   --text-dense: 0.8125rem;
   --text-dense--line-height: 1.25rem;
   --text-body: 0.875rem;
@@ -208,7 +272,9 @@
     background: var(--bg-canvas);
     color: var(--fg-primary);
     font-family: var(--font-sans);
-    font-size: 16px;
+    /* A percentage, not px: it scales every rem-based size and spacing in the
+       interface together and still follows the reader's browser font setting. */
+    font-size: 106.25%;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }

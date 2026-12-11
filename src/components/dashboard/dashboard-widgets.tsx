@@ -1,24 +1,14 @@
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { STAGE_BG } from "@/components/data-colors";
 import { Money } from "@/components/status";
 import { MicroLabel } from "@/components/ui/panel";
-import type { DealStage } from "@/db/schema";
 import { DEAL_STAGE_LABELS } from "@/domain/labels";
 import { deltaBps, formatBps } from "@/domain/money";
 import type { PipelineRollup } from "@/domain/pipeline-math";
 import { cn } from "@/lib/cn";
-
-// Four steps of one neutral ramp, lightest to darkest as a deal advances. The
-// accent is reserved for interaction, so the chart stays calm and each segment
-// is also labelled in text below it.
-const STAGE_FILL: Partial<Record<DealStage, string>> = {
-  discovery: "bg-fg-3/30",
-  technical_scoping: "bg-fg-3/55",
-  proposal_sent: "bg-fg-2/80",
-  legal_negotiation: "bg-fg",
-};
 
 /**
  * The North Star band: what the open pipeline is worth once each deal is
@@ -62,11 +52,11 @@ export function PipelineBand({ pipeline, currency }: { pipeline: PipelineRollup;
         </p>
       ) : (
         <>
-          <div className="mt-5 flex h-2.5 w-full gap-0.5 overflow-hidden rounded-xs" role="img" aria-label="Unweighted pipeline by stage">
+          <div className="mt-5 flex h-3 w-full gap-0.5 overflow-hidden rounded-xs" role="img" aria-label="Unweighted pipeline by stage">
             {pipeline.stages
               .filter((stage) => stage.unweightedCents > 0)
               .map((stage) => (
-                <span key={stage.stage} className={cn("h-full", STAGE_FILL[stage.stage])} style={{ width: `${(stage.unweightedCents / total) * 100}%` }} />
+                <span key={stage.stage} className={cn("h-full", STAGE_BG[stage.stage])} style={{ width: `${(stage.unweightedCents / total) * 100}%` }} />
               ))}
           </div>
           <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-4">
@@ -74,7 +64,7 @@ export function PipelineBand({ pipeline, currency }: { pipeline: PipelineRollup;
               <li key={stage.stage}>
                 <Link href="/deals?view=table" className="transition-ui -m-1.5 block rounded-sm p-1.5 hover:bg-hover">
                   <p className="flex items-center gap-1.5 text-caption text-fg-2">
-                    <span aria-hidden className={cn("size-2 rounded-[2px]", STAGE_FILL[stage.stage])} />
+                    <span aria-hidden className={cn("size-2 rounded-[2px]", STAGE_BG[stage.stage])} />
                     {DEAL_STAGE_LABELS[stage.stage]}
                     <span className="num text-fg-3">{stage.dealCount}</span>
                   </p>
@@ -123,9 +113,19 @@ function Delta({ current, previous, periodDays }: { current: number; previous: n
   );
 }
 
+const KPI_ICON_TONE = {
+  accent: "text-accent-text",
+  success: "text-success-fg",
+  warning: "text-warning-fg",
+  danger: "text-danger-fg",
+} as const;
+
 export interface Kpi {
   label: string;
   href: string;
+  icon: LucideIcon;
+  /** Colours the icon only. The figure itself always stays in the text colour. */
+  tone?: "accent" | "success" | "warning" | "danger";
   value: ReactNode;
   detail: ReactNode;
   delta?: { current: number; previous: number };
@@ -141,11 +141,14 @@ export function KpiCards({ kpis, periodDays }: { kpis: readonly Kpi[]; periodDay
           <Link
             href={kpi.href}
             className={cn(
-              "transition-ui flex h-[124px] flex-col justify-between rounded-lg border bg-surface p-4 hover:border-strong",
-              kpi.alert ? "border-danger-border" : "border-hairline",
+              "transition-ui flex h-32 flex-col justify-between rounded-lg border bg-surface p-4 hover:border-strong",
+              kpi.alert ? "border-danger-border bg-danger-bg/40" : "border-hairline",
             )}
           >
-            <MicroLabel>{kpi.label}</MicroLabel>
+            <div className="flex items-start justify-between gap-2">
+              <MicroLabel>{kpi.label}</MicroLabel>
+              <kpi.icon aria-hidden className={cn("size-4 shrink-0", KPI_ICON_TONE[kpi.alert ? "danger" : (kpi.tone ?? "accent")])} />
+            </div>
             <p className="num text-display font-semibold text-fg">{kpi.value}</p>
             <div className="flex flex-col gap-0.5">
               <p className="num truncate text-caption text-fg-2">{kpi.detail}</p>

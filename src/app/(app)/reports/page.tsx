@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { SearchParams } from "nuqs/server";
 
+import { SERVICE_FILL, STAGE_FILL } from "@/components/data-colors";
 import { BarList, Funnel, ReportTable, StackedColumns } from "@/components/reports/charts";
 import { ReportPeriodToggle } from "@/components/reports/period-toggle";
 import { Money } from "@/components/status";
@@ -48,7 +49,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel title="Funnel: stage conversion and velocity">
-          <Funnel label="Deals that reached each stage" stages={data.funnel.map((stage) => ({ key: stage.stage, label: DEAL_STAGE_LABELS[stage.stage], value: stage.reached }))} />
+          <Funnel label="Deals that reached each stage" stages={data.funnel.map((stage) => ({ key: stage.stage, label: DEAL_STAGE_LABELS[stage.stage], value: stage.reached, fill: STAGE_FILL[stage.stage] }))} />
           <div className="mt-4">
             <ReportTable
               caption="Stage conversion and average days in stage"
@@ -103,6 +104,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 max={maxWon}
                 rows={data.serviceModels.map((row) => ({
                   key: row.serviceModel,
+                  fill: SERVICE_FILL[row.serviceModel],
                   label: SERVICE_MODEL_LABELS[row.serviceModel],
                   value: row.wonValueCents,
                   display: <Money cents={row.wonValueCents} currency={currency} />,

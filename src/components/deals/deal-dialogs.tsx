@@ -4,7 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
+import { Field, FormError, Input, Textarea } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import type { Deal, DealStage, PricingModel, ServiceModel } from "@/db/schema";
 import { PRICING_MODEL_LABELS, SERVICE_MODEL_LABELS } from "@/domain/labels";
 import { bpsToInputValue, centsToInputValue, parseMoneyToCents, parsePercentToBps } from "@/domain/money";
@@ -72,7 +73,7 @@ export function CloseDealDialog({
     >
       <div className="flex flex-col gap-4">
         <Field label={won ? "Why did we win?" : "Why did we lose?"} htmlFor="close-reason">
-          <Select id="close-reason" value={reason} onChange={(event) => setReason(event.target.value)} autoFocus>
+          <Select id="close-reason" value={reason} onValueChange={(value) => setReason(value)} autoFocus>
             <option value="" disabled>
               Choose a reason
             </option>
@@ -169,7 +170,7 @@ export function NewDealDialog({
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Company" htmlFor="deal-company" error={create.fieldError("companyId")}>
-              <Select id="deal-company" value={companyId} onChange={(event) => setCompanyId(event.target.value)}>
+              <Select id="deal-company" value={companyId} onValueChange={(value) => setCompanyId(value)}>
                 {companies.map((company) => (
                   <option key={company.id} value={company.id}>
                     {company.name}
@@ -178,7 +179,7 @@ export function NewDealDialog({
               </Select>
             </Field>
             <Field label="Primary contact" htmlFor="deal-contact">
-              <Select id="deal-contact" value={contactId} onChange={(event) => setContactId(event.target.value)}>
+              <Select id="deal-contact" value={contactId} onValueChange={(value) => setContactId(value)}>
                 <option value="">None yet</option>
                 {contacts.map((contact) => (
                   <option key={contact.id} value={contact.id}>
@@ -196,8 +197,8 @@ export function NewDealDialog({
               <Select
                 id="deal-service"
                 value={serviceModel}
-                onChange={(event) => {
-                  if (isKey(SERVICE_MODEL_LABELS, event.target.value)) setServiceModel(event.target.value);
+                onValueChange={(value) => {
+                  if (isKey(SERVICE_MODEL_LABELS, value)) setServiceModel(value);
                 }}
               >
                 {entriesOf(SERVICE_MODEL_LABELS).map(([value, label]) => (
@@ -211,8 +212,8 @@ export function NewDealDialog({
               <Select
                 id="deal-pricing"
                 value={pricingModel}
-                onChange={(event) => {
-                  if (isKey(PRICING_MODEL_LABELS, event.target.value)) setPricingModel(event.target.value);
+                onValueChange={(value) => {
+                  if (isKey(PRICING_MODEL_LABELS, value)) setPricingModel(value);
                 }}
               >
                 {entriesOf(PRICING_MODEL_LABELS).map(([value, label]) => (

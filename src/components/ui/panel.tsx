@@ -36,7 +36,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={cn("rounded-lg border border-hairline bg-surface", className)}>
+    <section className={cn("min-w-0 rounded-lg border border-hairline bg-surface", className)}>
       {title ? (
         <header className="flex h-10 items-center justify-between gap-3 border-b border-hairline px-4">
           <h2 className="text-dense font-semibold text-fg">{title}</h2>

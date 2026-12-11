@@ -9,6 +9,7 @@ import { env } from "@/env";
 import { toIsoDate } from "@/lib/dates";
 import { sendEmail } from "@/lib/email";
 import { recordActivity, systemActor } from "@/server/repositories/activities";
+import { purgeApiHousekeeping } from "@/server/repositories/api-keys";
 import { materializeExpiredEstimates } from "@/server/repositories/estimates";
 
 const CLAIM_BATCH_SIZE = 200;
@@ -18,6 +19,7 @@ const PROPOSAL_CHASE_AFTER_DAYS = 5;
 export interface DigestSummary {
   digestDate: string;
   expiredEstimates: number;
+  apiRowsPurged: number;
   proposalChasesCreated: number;
   followUpsClaimed: number;
   emailsSent: number;
@@ -130,6 +132,7 @@ export async function runDailyDigest(now: Date, deadline: number): Promise<Diges
   const summary: DigestSummary = {
     digestDate,
     expiredEstimates: await materializeExpiredEstimates(),
+    apiRowsPurged: await purgeApiHousekeeping(),
     proposalChasesCreated: await createProposalChases(),
     followUpsClaimed: 0,
     emailsSent: 0,

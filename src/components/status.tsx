@@ -1,5 +1,6 @@
+import { SERVICE_BG, STAGE_BG } from "@/components/data-colors";
 import { Badge } from "@/components/ui/badge";
-import type { DealStage, EstimateStatus, LeadStatus } from "@/db/schema";
+import type { DealStage, EstimateStatus, LeadStatus, ServiceModel } from "@/db/schema";
 import {
   DEAL_STAGE_LABELS,
   DEAL_STAGE_TONES,
@@ -7,6 +8,7 @@ import {
   ESTIMATE_STATUS_TONES,
   LEAD_STATUS_LABELS,
   LEAD_STATUS_TONES,
+  SERVICE_MODEL_LABELS,
 } from "@/domain/labels";
 import { formatCents, formatCentsCompact, formatCentsExact } from "@/domain/money";
 import { evaluateSla } from "@/domain/pipeline-math";
@@ -16,8 +18,21 @@ export const LeadStatusBadge = ({ status }: { status: LeadStatus }) => (
   <Badge tone={LEAD_STATUS_TONES[status]}>{LEAD_STATUS_LABELS[status]}</Badge>
 );
 
-export const DealStageBadge = ({ stage }: { stage: DealStage }) => (
-  <Badge tone={DEAL_STAGE_TONES[stage]}>{DEAL_STAGE_LABELS[stage]}</Badge>
+// Won and lost keep their semantic tone; the four open stages share a neutral
+// chip and are told apart by the stage colour of the dot plus the label.
+export const DealStageBadge = ({ stage }: { stage: DealStage }) =>
+  stage === "closed_won" || stage === "closed_lost" ? (
+    <Badge tone={DEAL_STAGE_TONES[stage]}>{DEAL_STAGE_LABELS[stage]}</Badge>
+  ) : (
+    <Badge tone="neutral" swatch={STAGE_BG[stage]} className="bg-surface text-fg">
+      {DEAL_STAGE_LABELS[stage]}
+    </Badge>
+  );
+
+export const ServiceBadge = ({ model }: { model: ServiceModel }) => (
+  <Badge tone="neutral" swatch={SERVICE_BG[model]} className="bg-surface text-fg-2">
+    {SERVICE_MODEL_LABELS[model]}
+  </Badge>
 );
 
 export const EstimateStatusBadge = ({ status }: { status: EstimateStatus }) => (

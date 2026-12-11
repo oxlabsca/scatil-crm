@@ -17,11 +17,14 @@ const tones: Record<StatusTone, string> = {
 export function Badge({
   tone = "neutral",
   dot = true,
+  swatch,
   className,
   children,
 }: {
   tone?: StatusTone;
   dot?: boolean;
+  /** A background class for the dot when it carries its own colour (a stage, a service model). */
+  swatch?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -33,7 +36,7 @@ export function Badge({
         className,
       )}
     >
-      {dot ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
+      {dot ? <span aria-hidden className={cn("size-1.5 rounded-full", swatch ?? "bg-current")} /> : null}
       {children}
     </span>
   );

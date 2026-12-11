@@ -109,27 +109,6 @@ export async function listMembers(context: WorkspaceContext): Promise<MemberRow[
     .orderBy(asc(users.name));
 }
 
-export async function addMemberByEmail(
-  context: WorkspaceContext,
-  input: { email: string; role: WorkspaceRole },
-): Promise<void> {
-  const [user] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(sql`lower(${users.email})`, input.email))
-    .limit(1);
-  if (!user) {
-    throw new DomainException(
-      "VALIDATION_ERROR",
-      "No account uses that email yet. Ask them to sign up first, then add them here.",
-      { email: ["No account with this email"] },
-    );
-  }
-  await db
-    .insert(members)
-    .values({ id: crypto.randomUUID(), organizationId: context.workspaceId, userId: user.id, role: input.role });
-}
-
 async function assertNotLastOwner(
   tx: Parameters<Parameters<typeof withTransaction>[0]>[0],
   workspaceId: string,

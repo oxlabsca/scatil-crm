@@ -20,6 +20,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -192,8 +193,8 @@ export function AppShell({
       <nav
         aria-label="Primary"
         className={cn(
-          "transition-ui sticky top-0 flex h-dvh shrink-0 flex-col border-r border-hairline bg-sunken",
-          collapsed ? "w-[52px]" : "w-60",
+          "transition-ui sticky top-0 flex h-dvh shrink-0 flex-col border-r border-hairline bg-sidebar",
+          collapsed ? "w-13" : "w-60",
         )}
       >
         <div className="flex h-12 items-center border-b border-hairline px-2">
@@ -205,7 +206,7 @@ export function AppShell({
           >
             <span
               aria-hidden
-              className="flex size-5 shrink-0 items-center justify-center rounded-xs bg-fg text-micro font-semibold tracking-normal text-canvas"
+              className="flex size-5 shrink-0 items-center justify-center rounded-xs bg-accent text-micro font-semibold tracking-normal text-accent-fg"
             >
               {workspace.name.charAt(0).toUpperCase()}
             </span>
@@ -248,10 +249,10 @@ export function AppShell({
                   title={collapsed ? item.label : undefined}
                   className={cn(
                     "transition-ui flex h-8 items-center gap-2.5 rounded-sm px-2 text-dense",
-                    active ? "bg-selected font-medium text-fg" : "text-fg-2 hover:bg-hover hover:text-fg",
+                    active ? "bg-accent-soft font-medium text-fg" : "text-fg-2 hover:bg-hover hover:text-fg",
                   )}
                 >
-                  <Icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+                  <Icon aria-hidden className={cn("size-4 shrink-0", active ? "text-accent-text" : null)} strokeWidth={1.75} />
                   {collapsed ? (
                     count > 0 ? <span className="sr-only">{count} need attention</span> : null
                   ) : (
@@ -273,9 +274,12 @@ export function AppShell({
 
         <div className="flex flex-col gap-2 border-t border-hairline p-2">
           {collapsed ? null : (
-            <div className="min-w-0 px-1.5">
-              <p className="truncate text-dense font-medium text-fg">{user.name}</p>
-              <p className="truncate text-caption text-fg-3">{WORKSPACE_ROLE_LABELS[role]}</p>
+            <div className="flex min-w-0 items-center gap-2 px-1.5">
+              <Avatar name={user.name} size="md" />
+              <div className="min-w-0">
+                <p className="truncate text-dense font-medium text-fg">{user.name}</p>
+                <p className="truncate text-caption text-fg-3">{WORKSPACE_ROLE_LABELS[role]}</p>
+              </div>
             </div>
           )}
           <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>

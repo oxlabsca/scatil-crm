@@ -29,7 +29,7 @@ import { atWorkdayStart } from "@/lib/dates";
 import { companyDomainFromEmail, escapeLike, normalizeDomain } from "@/lib/normalize";
 import type { WorkspaceContext } from "@/lib/tenant-guard";
 
-import { listTimeline, recordActivity, userActor, type TimelineItem } from "./activities";
+import { listTimeline, recordActivity, userActor, type Actor, type TimelineItem } from "./activities";
 import { resolvePendingFollowUps, scheduleFollowUp } from "./follow-ups";
 
 export interface LeadFilters {
@@ -184,63 +184,87 @@ export async function getLeadDetail(context: WorkspaceContext, id: string): Prom
   return { ...row, matchedCompany, timeline };
 }
 
-export async function createLead(
-  context: WorkspaceContext,
-  input: z.output<typeof createLeadInput>,
+type LeadValues = z.output<typeof createLeadInput>;
+
+/**
+ * The one way a lead comes into existence, whoever captured it: the row, its
+ * timeline entry, and a triage follow-up due at the SLA deadline so an
+ * unanswered lead shows up as overdue work for a named person.
+ */
+export async function insertLeadWithTriage(
+  tx: DbExecutor,
+  params: {
+    workspaceId: string;
+    slaResponseHours: number;
+    actor: Actor;
+    values: LeadValues;
+    assigneeUserId: string | null;
+    /** Who gets the triage follow-up when the lead itself is unassigned. */
+    triageOwnerUserId: string;
+    capturedVia: "manual" | "web_form" | "api";
+  },
 ): Promise<{ id: string }> {
-  return withTransaction(async (tx) => {
-    const now = new Date();
-    const actor = userActor(context);
-    const due = slaDueAt(now, context.workspace.slaResponseHours);
-    const assignee = input.assignToMe ? context.userId : null;
+  const { values } = params;
+  const due = slaDueAt(new Date(), params.slaResponseHours);
 
-    const [lead] = await tx
-      .insert(leads)
-      .values({
-        workspaceId: context.workspaceId,
-        contactName: input.contactName,
-        contactEmail: input.contactEmail,
-        contactJobTitle: input.contactJobTitle,
-        companyName: input.companyName,
-        companyDomain: normalizeDomain(input.companyDomain) ?? companyDomainFromEmail(input.contactEmail),
-        source: input.source,
-        serviceModel: input.serviceModel,
-        estimatedBudgetMinCents: input.estimatedBudgetMinCents,
-        estimatedBudgetMaxCents: input.estimatedBudgetMaxCents,
-        targetStartDate: input.targetStartDate,
-        problemStatement: input.problemStatement,
-        techRequirementsTags: input.techRequirementsTags,
-        assignedToUserId: assignee,
-        slaDueAt: due,
-      })
-      .returning({ id: leads.id });
-    if (!lead) throw new Error("lead insert returned no row");
+  const [lead] = await tx
+    .insert(leads)
+    .values({
+      workspaceId: params.workspaceId,
+      contactName: values.contactName,
+      contactEmail: values.contactEmail,
+      contactJobTitle: values.contactJobTitle,
+      companyName: values.companyName,
+      companyDomain: normalizeDomain(values.companyDomain) ?? companyDomainFromEmail(values.contactEmail),
+      source: values.source,
+      serviceModel: values.serviceModel,
+      estimatedBudgetMinCents: values.estimatedBudgetMinCents,
+      estimatedBudgetMaxCents: values.estimatedBudgetMaxCents,
+      targetStartDate: values.targetStartDate,
+      problemStatement: values.problemStatement,
+      techRequirementsTags: values.techRequirementsTags,
+      assignedToUserId: params.assigneeUserId,
+      slaDueAt: due,
+    })
+    .returning({ id: leads.id });
+  if (!lead) throw new Error("lead insert returned no row");
 
-    await recordActivity(tx, actor, {
-      entityType: "lead",
-      entityId: lead.id,
-      companyId: null,
-      dealId: null,
-      metadata: {
-        kind: "lead.created",
-        source: input.source,
-        serviceModel: input.serviceModel,
-        capturedVia: "manual",
-      },
-    });
-
-    // The triage SLA becomes a real inbox item due at the SLA deadline, so a
-    // lead nobody has answered shows up as overdue work for a named person.
-    await scheduleFollowUp(tx, actor, {
-      assignedToUserId: assignee ?? context.userId,
-      leadId: lead.id,
-      type: "initial_triage",
-      priority: 1,
-      title: `First response: ${input.companyName ?? input.contactName ?? input.contactEmail ?? "new lead"}`,
-      dueAt: due,
-    });
-    return lead;
+  await recordActivity(tx, params.actor, {
+    entityType: "lead",
+    entityId: lead.id,
+    companyId: null,
+    dealId: null,
+    metadata: {
+      kind: "lead.created",
+      source: values.source,
+      serviceModel: values.serviceModel,
+      capturedVia: params.capturedVia,
+    },
   });
+
+  await scheduleFollowUp(tx, params.actor, {
+    assignedToUserId: params.assigneeUserId ?? params.triageOwnerUserId,
+    leadId: lead.id,
+    type: "initial_triage",
+    priority: 1,
+    title: `First response: ${values.companyName ?? values.contactName ?? values.contactEmail ?? "new lead"}`,
+    dueAt: due,
+  });
+  return lead;
+}
+
+export async function createLead(context: WorkspaceContext, input: LeadValues): Promise<{ id: string }> {
+  return withTransaction((tx) =>
+    insertLeadWithTriage(tx, {
+      workspaceId: context.workspaceId,
+      slaResponseHours: context.workspace.slaResponseHours,
+      actor: userActor(context),
+      values: input,
+      assigneeUserId: input.assignToMe ? context.userId : null,
+      triageOwnerUserId: context.userId,
+      capturedVia: "manual",
+    }),
+  );
 }
 
 async function lockLead(tx: DbExecutor, workspaceId: string, id: string, expectedVersion: number) {

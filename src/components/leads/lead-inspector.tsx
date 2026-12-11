@@ -10,7 +10,8 @@ import { Timeline } from "@/components/timeline";
 import { Tag } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, SlideOverDrawer } from "@/components/ui/dialog";
-import { Field, FormError, Input, Select } from "@/components/ui/form";
+import { Field, FormError, Input } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import { Facts, MicroLabel } from "@/components/ui/panel";
 import type { LeadStatus, PricingModel, ServiceModel, StakeholderRole } from "@/db/schema";
 import {
@@ -361,7 +362,7 @@ function ConvertDialog({ detail, onClose }: { detail: LeadDetail; onClose: () =>
               <Input id="convert-title" name="contactJobTitle" defaultValue={lead.contactJobTitle ?? ""} />
             </Field>
             <Field label="Buying role" htmlFor="convert-role">
-              <Select id="convert-role" value={role} onChange={(event) => setRole(isKey(STAKEHOLDER_ROLE_LABELS, event.target.value) ? event.target.value : "")}>
+              <Select id="convert-role" value={role} onValueChange={(value) => setRole(isKey(STAKEHOLDER_ROLE_LABELS, value) ? value : "")}>
                 <option value="">Not known yet</option>
                 {entriesOf(STAKEHOLDER_ROLE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -387,8 +388,8 @@ function ConvertDialog({ detail, onClose }: { detail: LeadDetail; onClose: () =>
               <Select
                 id="convert-service"
                 value={serviceModel}
-                onChange={(event) => {
-                  if (isKey(SERVICE_MODEL_LABELS, event.target.value)) setServiceModel(event.target.value);
+                onValueChange={(value) => {
+                  if (isKey(SERVICE_MODEL_LABELS, value)) setServiceModel(value);
                 }}
               >
                 {entriesOf(SERVICE_MODEL_LABELS).map(([value, label]) => (
@@ -402,8 +403,8 @@ function ConvertDialog({ detail, onClose }: { detail: LeadDetail; onClose: () =>
               <Select
                 id="convert-pricing"
                 value={pricingModel}
-                onChange={(event) => {
-                  if (isKey(PRICING_MODEL_LABELS, event.target.value)) setPricingModel(event.target.value);
+                onValueChange={(value) => {
+                  if (isKey(PRICING_MODEL_LABELS, value)) setPricingModel(value);
                 }}
               >
                 {entriesOf(PRICING_MODEL_LABELS).map(([value, label]) => (

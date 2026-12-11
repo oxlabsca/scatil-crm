@@ -5,7 +5,8 @@ import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Checkbox, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
+import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import type { Company, StakeholderRole } from "@/db/schema";
 import { STAKEHOLDER_ROLE_LABELS } from "@/domain/labels";
 import { entriesOf, isKey, parseTags } from "@/lib/options";
@@ -96,7 +97,7 @@ export function CompanyFormDialog({
             <Select
               id="company-employees"
               value={employeeBand}
-              onChange={(event) => setEmployeeBand(isKey(EMPLOYEE_BAND_LABELS, event.target.value) ? event.target.value : "")}
+              onValueChange={(value) => setEmployeeBand(isKey(EMPLOYEE_BAND_LABELS, value) ? value : "")}
             >
               <option value="">Unknown</option>
               {entriesOf(EMPLOYEE_BAND_LABELS).map(([value, label]) => (
@@ -110,7 +111,7 @@ export function CompanyFormDialog({
             <Select
               id="company-revenue"
               value={revenueBand}
-              onChange={(event) => setRevenueBand(isKey(REVENUE_BAND_LABELS, event.target.value) ? event.target.value : "")}
+              onValueChange={(value) => setRevenueBand(isKey(REVENUE_BAND_LABELS, value) ? value : "")}
             >
               <option value="">Unknown</option>
               {entriesOf(REVENUE_BAND_LABELS).map(([value, label]) => (
@@ -199,7 +200,7 @@ export function AddContactButton({ companyId }: { companyId: string }) {
               <Input id="contact-title" name="jobTitle" maxLength={160} />
             </Field>
             <Field label="Buying role" htmlFor="contact-role">
-              <Select id="contact-role" value={role} onChange={(event) => setRole(isKey(STAKEHOLDER_ROLE_LABELS, event.target.value) ? event.target.value : "")}>
+              <Select id="contact-role" value={role} onValueChange={(value) => setRole(isKey(STAKEHOLDER_ROLE_LABELS, value) ? value : "")}>
                 <option value="">Not known yet</option>
                 {entriesOf(STAKEHOLDER_ROLE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>

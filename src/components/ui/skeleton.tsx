@@ -38,7 +38,7 @@ export function PageSkeleton({ cards = 0, rows = 10 }: { cards?: number; rows?: 
       {cards > 0 ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {Array.from({ length: cards }, (_, index) => (
-            <Skeleton key={index} className="h-[124px] rounded-lg" />
+            <Skeleton key={index} className="h-32 rounded-lg" />
           ))}
         </div>
       ) : null}

@@ -15,7 +15,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx --conditions=react-server scripts/seed.ts"
+    "db:seed": "tsx --conditions=react-server scripts/seed.ts",
+    "docs:api": "tsx --conditions=react-server scripts/generate-api-docs.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

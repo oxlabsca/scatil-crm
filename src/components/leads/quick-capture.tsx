@@ -5,7 +5,8 @@ import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SlideOverDrawer } from "@/components/ui/dialog";
-import { Checkbox, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
+import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import type { LeadSource, ServiceModel } from "@/db/schema";
 import { LEAD_SOURCE_LABELS, SERVICE_MODEL_LABELS } from "@/domain/labels";
 import { parseMoneyToCents } from "@/domain/money";
@@ -88,8 +89,8 @@ export function QuickCaptureDrawer() {
             <Select
               id="lead-source"
               value={source}
-              onChange={(event) => {
-                if (isKey(LEAD_SOURCE_LABELS, event.target.value)) setSource(event.target.value);
+              onValueChange={(value) => {
+                if (isKey(LEAD_SOURCE_LABELS, value)) setSource(value);
               }}
             >
               {entriesOf(LEAD_SOURCE_LABELS).map(([value, label]) => (
@@ -103,7 +104,7 @@ export function QuickCaptureDrawer() {
             <Select
               id="lead-service"
               value={service}
-              onChange={(event) => setService(isKey(SERVICE_MODEL_LABELS, event.target.value) ? event.target.value : "")}
+              onValueChange={(value) => setService(isKey(SERVICE_MODEL_LABELS, value) ? value : "")}
             >
               <option value="">Not sure yet</option>
               {entriesOf(SERVICE_MODEL_LABELS).map(([value, label]) => (

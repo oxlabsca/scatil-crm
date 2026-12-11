@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { Money } from "@/components/status";
 import { Button } from "@/components/ui/button";
-import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
+import { Field, FormError, Input, Textarea } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import { MicroLabel } from "@/components/ui/panel";
 import type { BillingUnit, PricingModel, ScopeCategory } from "@/db/schema";
 import { BILLING_UNIT_LABELS, PRICING_MODEL_LABELS, SCOPE_CATEGORY_LABELS } from "@/domain/labels";
@@ -275,7 +276,7 @@ export function EstimateComposer({
           <div className="grid gap-4 sm:grid-cols-2">
             {mode.kind === "create" ? (
               <Field label="Deal" htmlFor="estimate-deal" className="sm:col-span-2">
-                <Select id="estimate-deal" value={dealId} onChange={(event) => setDealId(event.target.value)}>
+                <Select id="estimate-deal" value={dealId} onValueChange={(value) => setDealId(value)}>
                   {deals.length === 0 ? <option value="">No open deals</option> : null}
                   {deals.map((deal) => (
                     <option key={deal.id} value={deal.id}>
@@ -292,8 +293,8 @@ export function EstimateComposer({
               <Select
                 id="estimate-pricing"
                 value={pricingModel}
-                onChange={(event) => {
-                  if (isKey(PRICING_MODEL_LABELS, event.target.value)) setPricingModel(event.target.value);
+                onValueChange={(value) => {
+                  if (isKey(PRICING_MODEL_LABELS, value)) setPricingModel(value);
                 }}
               >
                 {entriesOf(PRICING_MODEL_LABELS).map(([value, label]) => (
@@ -315,18 +316,22 @@ export function EstimateComposer({
         <section className="rounded-lg border border-hairline bg-surface">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-3">
             <h2 className="text-dense font-semibold text-fg">Scope and pricing</h2>
-            <label className="flex items-center gap-2">
-              <span className="sr-only">Add a line item</span>
-              <Plus aria-hidden className="size-3.5 text-fg-3" />
-              <Select value={preset} onChange={(event) => addPreset(event.target.value)} className="h-7 w-56 text-caption">
-                <option value="">Add line item…</option>
+            <div className="w-60">
+              <Select
+                size="sm"
+                value={preset}
+                placeholder="Add line item…"
+                searchPlaceholder="Search line items"
+                aria-label="Add a line item"
+                onValueChange={(value) => addPreset(value)}
+              >
                 {PRESETS.map((option) => (
                   <option key={option.label} value={option.label}>
                     {option.label}
                   </option>
                 ))}
               </Select>
-            </label>
+            </div>
           </header>
 
           {lines.length === 0 ? (
@@ -350,8 +355,8 @@ export function EstimateComposer({
                         <Select
                           id={id("category")}
                           value={line.category}
-                          onChange={(event) => {
-                            if (isKey(SCOPE_CATEGORY_LABELS, event.target.value)) update(line.key, { category: event.target.value });
+                          onValueChange={(value) => {
+                            if (isKey(SCOPE_CATEGORY_LABELS, value)) update(line.key, { category: value });
                           }}
                         >
                           {entriesOf(SCOPE_CATEGORY_LABELS).map(([value, label]) => (
@@ -376,10 +381,10 @@ export function EstimateComposer({
                         <Select
                           id={id("unit")}
                           value={line.billingUnit}
-                          onChange={(event) => {
-                            if (!isKey(BILLING_UNIT_LABELS, event.target.value)) return;
+                          onValueChange={(value) => {
+                            if (!isKey(BILLING_UNIT_LABELS, value)) return;
                             // MRR is monthly by definition: leaving "month" also ends recurrence.
-                            update(line.key, { billingUnit: event.target.value, isRecurring: event.target.value === "month" && line.isRecurring });
+                            update(line.key, { billingUnit: value, isRecurring: value === "month" && line.isRecurring });
                           }}
                         >
                           {entriesOf(BILLING_UNIT_LABELS).map(([value, label]) => (

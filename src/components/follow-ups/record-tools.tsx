@@ -5,7 +5,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { Field, Input, Textarea } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import type { ActivityEntityType, FollowUpType } from "@/db/schema";
 import { FOLLOW_UP_TYPE_LABELS } from "@/domain/labels";
 import { addDays, atWorkdayStart } from "@/lib/dates";
@@ -117,8 +118,8 @@ export function AddFollowUpButton({
           </Field>
           <div className="grid grid-cols-3 gap-3">
             <Field label="Type" htmlFor="follow-up-type">
-              <Select id="follow-up-type" value={type} onChange={(event) => {
-                  if (isKey(FOLLOW_UP_TYPE_LABELS, event.target.value)) setType(event.target.value);
+              <Select id="follow-up-type" value={type} onValueChange={(value) => {
+                  if (isKey(FOLLOW_UP_TYPE_LABELS, value)) setType(value);
                 }}>
                 {entriesOf(FOLLOW_UP_TYPE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -128,7 +129,7 @@ export function AddFollowUpButton({
               </Select>
             </Field>
             <Field label="Due" htmlFor="follow-up-due">
-              <Select id="follow-up-due" value={days} onChange={(event) => setDays(event.target.value)}>
+              <Select id="follow-up-due" value={days} onValueChange={(value) => setDays(value)}>
                 {DUE_OPTIONS.map((option) => (
                   <option key={option.days} value={option.days}>
                     {option.label}
@@ -137,7 +138,7 @@ export function AddFollowUpButton({
               </Select>
             </Field>
             <Field label="Priority" htmlFor="follow-up-priority">
-              <Select id="follow-up-priority" value={priority} onChange={(event) => setPriority(event.target.value)}>
+              <Select id="follow-up-priority" value={priority} onValueChange={(value) => setPriority(value)}>
                 <option value="1">High</option>
                 <option value="2">Normal</option>
                 <option value="3">Low</option>

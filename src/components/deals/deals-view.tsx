@@ -4,8 +4,11 @@ import { useRouter } from "next/navigation";
 import { useQueryStates } from "nuqs";
 import { useOptimistic, useState, useTransition, type DragEvent } from "react";
 
-import { DealStageBadge, DealValue, Money } from "@/components/status";
+import { STAGE_BG } from "@/components/data-colors";
+import { DealStageBadge, DealValue, Money, ServiceBadge } from "@/components/status";
 import { Badge } from "@/components/ui/badge";
+import { Avatar } from "@/components/ui/avatar";
+import { Select } from "@/components/ui/select";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pill, PillRow, Segmented } from "@/components/ui/pills";
@@ -163,7 +166,7 @@ export function DealsView({
       ) : params.view === "board" ? (
         <div
           aria-busy={isMoving}
-          className="grid auto-cols-[minmax(260px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2"
+          className="grid auto-cols-[minmax(17rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2"
         >
           {BOARD_STAGES.map((stage) => (
             <BoardColumn
@@ -278,16 +281,18 @@ function BoardColumn({
         draggingDeal && !accepts && draggingDeal.stage !== stage && "opacity-50",
       )}
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-hairline px-3 py-2">
-        <h2 className="text-dense font-semibold text-fg">
-          {DEAL_STAGE_LABELS[stage]} <span className="num ml-1 font-normal text-fg-3">{deals.length}</span>
+      <header className="flex flex-col gap-0.5 border-b border-hairline px-3 py-2">
+        <h2 className="flex items-center gap-1.5 text-dense font-semibold text-fg">
+          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", STAGE_BG[stage])} />
+          <span className="truncate">{DEAL_STAGE_LABELS[stage]}</span>
+          <span className="num font-normal text-fg-3">{deals.length}</span>
         </h2>
-        <p className="num text-caption text-fg-2" title="First-year value, with the stage-weighted figure after the slash">
+        <p className="num truncate text-caption text-fg-2" title="First-year value, with the stage-weighted figure after the slash">
           <Money cents={unweighted} currency={currency} format="compact" />
           {isClosedStage(stage) ? null : (
             <span className="text-fg-3">
-              {" / "}
-              <Money cents={weighted} currency={currency} format="compact" />
+              {" · "}
+              <Money cents={weighted} currency={currency} format="compact" /> weighted
             </span>
           )}
         </p>
@@ -323,36 +328,39 @@ function BoardColumn({
                 </span>
               </button>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <Badge tone="neutral" dot={false}>
-                  {SERVICE_MODEL_LABELS[deal.serviceModel]}
-                </Badge>
+                <ServiceBadge model={deal.serviceModel} />
                 {stale ? <Badge tone="warning">Stale {idle}d</Badge> : null}
                 {atRisk ? <Badge tone="danger">Past close date</Badge> : null}
               </div>
               <div className="mt-2 flex items-center justify-between gap-2 text-caption text-fg-3">
-                <span className="truncate">{deal.ownerName ?? "Unowned"}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  {deal.ownerName ? <Avatar name={deal.ownerName} size="xs" /> : null}
+                  <span className="truncate">{deal.ownerName ?? "Unowned"}</span>
+                </span>
                 <span className="num shrink-0">{daysBetween(deal.stageEnteredAt, now)}d in stage</span>
               </div>
               {canWrite && targets.length > 0 ? (
                 // The keyboard and touch equivalent of dragging (WCAG 2.5.7):
                 // every move the board allows is also reachable from this menu.
-                <label className="mt-2 block">
-                  <span className="sr-only">Move {deal.title} to another stage</span>
-                  <select
+                <div className="mt-2">
+                  <Select
+                    size="sm"
                     value=""
-                    onChange={(event) => {
-                      if (isKey(DEAL_STAGE_LABELS, event.target.value)) onMove(deal, event.target.value);
+                    placeholder="Move to…"
+                    searchPlaceholder="Search stages"
+                    aria-label={`Move ${deal.title} to another stage`}
+                    onValueChange={(value) => {
+                      if (isKey(DEAL_STAGE_LABELS, value)) onMove(deal, value);
                     }}
-                    className="transition-ui h-6 w-full rounded-xs border border-hairline bg-sunken px-1 text-caption text-fg-2 hover:border-strong"
+                    className="border-hairline bg-sunken text-fg-2 hover:border-strong"
                   >
-                    <option value="">Move to…</option>
                     {targets.map((target) => (
                       <option key={target} value={target}>
                         {DEAL_STAGE_LABELS[target]}
                       </option>
                     ))}
-                  </select>
-                </label>
+                  </Select>
+                </div>
               ) : null}
             </li>
           );
@@ -397,7 +405,7 @@ function ForecastGrid({
       ),
     },
     { key: "stage", header: "Stage", cell: (deal) => <DealStageBadge stage={deal.stage} /> },
-    { key: "service", header: "Service", cell: (deal) => <span className="text-fg-2">{SERVICE_MODEL_LABELS[deal.serviceModel]}</span> },
+    { key: "service", header: "Service", cell: (deal) => <ServiceBadge model={deal.serviceModel} /> },
     { key: "fyv", header: "First-year value", align: "right", cell: (deal) => <Money cents={firstYearValueCents(deal)} currency={currency} /> },
     {
       key: "mrr",

@@ -77,10 +77,10 @@ export function PipelineTable({
       header: "Weighted",
       align: "right",
       cell: (deal) => (
-        <>
+        <span className="whitespace-nowrap">
           <Money cents={weightedValueCents(deal, deal.probabilityBps)} currency={currency} />
           <span className="text-fg-3"> · {formatBps(deal.probabilityBps)}</span>
-        </>
+        </span>
       ),
     },
     { key: "owner", header: "Owner", cell: (deal) => <span className="text-fg-2">{deal.ownerName ?? "Unowned"}</span> },

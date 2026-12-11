@@ -20,7 +20,7 @@ const ref = (m: { estimateNumber: string; versionNumber: number }) => `${m.estim
 export function describeActivity(metadata: ActivityMetadata, currency = "USD"): string | null {
   switch (metadata.kind) {
     case "lead.created":
-      return `Source: ${LEAD_SOURCE_LABELS[metadata.source]}`;
+      return `Source: ${LEAD_SOURCE_LABELS[metadata.source]}${metadata.capturedVia === "api" || metadata.capturedVia === "web_form" ? ", received through the API" : ""}`;
     case "lead.assigned":
       return metadata.toUserId === null ? "Unassigned" : "Assignee changed";
     case "lead.status_changed":

@@ -3,16 +3,23 @@
 import {
   addMemberInput,
   changeMemberRoleInput,
+  createApiKeyInput,
+  revokeApiKeyInput,
   createWorkspaceInput,
   removeMemberInput,
+  revokeInvitationInput,
   searchInput,
   switchWorkspaceInput,
   updateWorkspaceInput,
 } from "@/domain/schemas";
+import { env } from "@/env";
+import { WORKSPACE_ROLE_LABELS } from "@/domain/labels";
+import { sendEmail } from "@/lib/email";
 import { userAction, workspaceAction } from "@/server/action-kit";
+import { createApiKey, revokeApiKey } from "@/server/repositories/api-keys";
+import { addOrInviteMember, revokeInvitation } from "@/server/repositories/invitations";
 import { searchWorkspace } from "@/server/repositories/search";
 import {
-  addMemberByEmail,
   changeMemberRole,
   createWorkspace,
   removeMember,
@@ -39,11 +46,44 @@ export const updateWorkspaceAction = workspaceAction({
   handler: updateWorkspaceSettings,
 });
 
+export type AddMemberResult =
+  | { outcome: "added" }
+  | { outcome: "invited"; email: string; inviteUrl: string; emailed: boolean; emailError: string | null };
+
 export const addMemberAction = workspaceAction({
   name: "member.add",
   capability: "workspace.manage",
   input: addMemberInput,
-  handler: addMemberByEmail,
+  handler: async (context, input): Promise<AddMemberResult> => {
+    const result = await addOrInviteMember(context, input);
+    if (result.outcome === "added") return { outcome: "added" };
+
+    const inviteUrl = `${env.BETTER_AUTH_URL}/sign-up?invite=${result.token}`;
+    const email = await sendEmail({
+      to: result.email,
+      subject: `${context.userName} invited you to ${context.workspace.name}`,
+      paragraphs: [
+        `${context.userName} has invited you to join the ${context.workspace.name} workspace as ${WORKSPACE_ROLE_LABELS[input.role]}.`,
+        "Create your account with the link below. It works once, only for this email address, and expires in 7 days.",
+      ],
+      action: { label: "Accept invitation", url: inviteUrl },
+      idempotencyKey: `workspace-invite/${context.workspaceId}/${result.expiresAt.getTime()}/${result.email}`,
+    });
+    return {
+      outcome: "invited",
+      email: result.email,
+      inviteUrl,
+      emailed: email.delivered,
+      emailError: email.delivered ? null : email.reason,
+    };
+  },
+});
+
+export const revokeInvitationAction = workspaceAction({
+  name: "member.revoke_invitation",
+  capability: "workspace.manage",
+  input: revokeInvitationInput,
+  handler: (context, input) => revokeInvitation(context, input.invitationId),
 });
 
 export const changeMemberRoleAction = workspaceAction({
@@ -58,6 +98,20 @@ export const removeMemberAction = workspaceAction({
   capability: "workspace.manage",
   input: removeMemberInput,
   handler: (context, input) => removeMember(context, input.memberId),
+});
+
+export const createApiKeyAction = workspaceAction({
+  name: "api_key.create",
+  capability: "workspace.manage",
+  input: createApiKeyInput,
+  handler: createApiKey,
+});
+
+export const revokeApiKeyAction = workspaceAction({
+  name: "api_key.revoke",
+  capability: "workspace.manage",
+  input: revokeApiKeyInput,
+  handler: (context, input) => revokeApiKey(context, input.id),
 });
 
 export const searchWorkspaceAction = workspaceAction({

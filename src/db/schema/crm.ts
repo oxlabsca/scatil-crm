@@ -12,6 +12,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -1257,6 +1258,93 @@ export const activities = pgTable(
 // tables, so declaring theirs in auth.ts would force auth.ts to import this
 // module and close an import cycle.
 // ---------------------------------------------------------------------------
+
+
+// --- Public API ---------------------------------------------------------------
+
+export const API_KEY_KINDS = ["secret", "publishable"] as const;
+export type ApiKeyKind = (typeof API_KEY_KINDS)[number];
+
+export const API_SCOPES = ["leads:write", "leads:read", "companies:read", "deals:read"] as const;
+export type ApiScope = (typeof API_SCOPES)[number];
+
+export const apiKeys = pgTable(
+  "api_keys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    // A secret key is for servers. A publishable key may be embedded in a web
+    // page, so it can only ever create leads and is bound to named origins.
+    kind: text("kind").$type<ApiKeyKind>().notNull(),
+    // What staff see in Settings: the type prefix and the last four characters.
+    // Enough to tell two keys apart, useless for authenticating.
+    displayPrefix: text("display_prefix").notNull(),
+    displaySuffix: text("display_suffix").notNull(),
+    // SHA-256 of the full key. The key itself is shown once and never stored.
+    keyHash: text("key_hash").notNull(),
+    scopes: text("scopes").array().$type<ApiScope[]>().notNull(),
+    allowedOrigins: text("allowed_origins")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    createdByUserId: text("created_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("api_keys_key_hash_uq").on(t.keyHash),
+    index("api_keys_ws_created_idx").on(t.workspaceId, t.createdAt),
+    check("api_keys_kind_ck", sql`${t.kind} in (${sqlStringList(API_KEY_KINDS)})`),
+    check("api_keys_scopes_ck", sql`cardinality(${t.scopes}) > 0`),
+    check(
+      "api_keys_publishable_scope_ck",
+      sql`${t.kind} <> 'publishable' or ${t.scopes} = array['leads:write']::text[]`,
+    ),
+  ],
+);
+
+// Fixed one-minute windows. One upsert per request both counts and decides,
+// which is all a serverless function without shared memory can rely on.
+export const apiRateWindows = pgTable(
+  "api_rate_windows",
+  {
+    apiKeyId: uuid("api_key_id")
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: "cascade" }),
+    // "key" for the key as a whole, or "ip:<hash>" for one caller of a publishable key.
+    bucket: text("bucket").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    requestCount: integer("request_count").notNull().default(1),
+  },
+  (t) => [
+    primaryKey({ columns: [t.apiKeyId, t.bucket, t.windowStart] }),
+    index("api_rate_windows_window_idx").on(t.windowStart),
+  ],
+);
+
+// A client that retries a POST with the same Idempotency-Key gets the resource
+// the first attempt created instead of a duplicate.
+export const apiIdempotencyKeys = pgTable(
+  "api_idempotency_keys",
+  {
+    apiKeyId: uuid("api_key_id")
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: "cascade" }),
+    idempotencyKey: text("idempotency_key").notNull(),
+    // SHA-256 of the request body, so reusing a key for a different request is refused.
+    requestHash: text("request_hash").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.apiKeyId, t.idempotencyKey] }),
+    index("api_idempotency_keys_created_idx").on(t.createdAt),
+  ],
+);
 
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),

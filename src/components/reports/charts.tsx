@@ -13,7 +13,8 @@ export function BarList({
   max,
   label,
 }: {
-  rows: readonly { key: string; label: string; value: number; display: ReactNode; note?: ReactNode }[];
+  /** `fill` is an SVG fill class; rows that identify a category pass that category's colour. */
+  rows: readonly { key: string; label: string; value: number; display: ReactNode; note?: ReactNode; fill?: string }[];
   max: number;
   label: string;
 }) {
@@ -22,12 +23,19 @@ export function BarList({
       {rows.map((row) => (
         <li key={row.key}>
           <div className="flex items-baseline justify-between gap-3 text-dense">
-            <span className="truncate text-fg">{row.label}</span>
+            <span className="flex min-w-0 items-center gap-1.5 text-fg">
+              {row.fill ? (
+                <svg viewBox="0 0 8 8" className="size-2 shrink-0" aria-hidden>
+                  <rect width="8" height="8" rx="2" className={row.fill} />
+                </svg>
+              ) : null}
+              <span className="truncate">{row.label}</span>
+            </span>
             <span className="num shrink-0 font-medium text-fg">{row.display}</span>
           </div>
-          <svg viewBox="0 0 100 4" preserveAspectRatio="none" className="mt-1 h-1.5 w-full" aria-hidden>
-            <rect x="0" y="0" width="100" height="4" rx="1" className="fill-hover" />
-            <rect x="0" y="0" width={max === 0 ? 0 : Math.max(0.5, (row.value / max) * 100)} height="4" rx="1" className="fill-fg-2" />
+          <svg viewBox="0 0 100 4" preserveAspectRatio="none" className="mt-1 h-2 w-full" aria-hidden>
+            <rect x="0" y="0" width="100" height="4" rx="1" className="fill-chart-track" />
+            <rect x="0" y="0" width={max === 0 ? 0 : Math.max(0.5, (row.value / max) * 100)} height="4" rx="1" className={row.fill ?? "fill-series-1"} />
           </svg>
           {row.note ? <p className="num mt-0.5 text-caption text-fg-3">{row.note}</p> : null}
         </li>
@@ -41,7 +49,10 @@ export interface StackedMonth {
   segments: readonly number[];
 }
 
-const SEGMENT_FILL = ["fill-fg", "fill-fg-2", "fill-fg-3", "fill-strong"] as const;
+// Two questions are answered at once: which kind of revenue (hue: blue is
+// retainer, orange is fixed fee) and how certain it is (strength: solid is
+// signed, the pale step of the same hue is weighted pipeline).
+const SEGMENT_FILL = ["fill-series-1", "fill-series-2", "fill-series-1-soft", "fill-series-2-soft"] as const;
 
 /** Stacked columns per month. Segment order and labels are given by `legend`. */
 export function StackedColumns({
@@ -55,11 +66,11 @@ export function StackedColumns({
   currency: string;
   label: string;
 }) {
-  const width = 640;
-  const height = 200;
+  const width = 560;
+  const height = 210;
   const top = 12;
   const bottom = 26;
-  const left = 52;
+  const left = 56;
   const plotHeight = height - top - bottom;
   const totals = months.map((month) => month.segments.reduce((sum, value) => sum + value, 0));
   const max = Math.max(1, ...totals);
@@ -74,8 +85,8 @@ export function StackedColumns({
           const y = top + plotHeight * (1 - tick);
           return (
             <g key={tick}>
-              <line x1={left} x2={width} y1={y} y2={y} className="stroke-hairline" strokeWidth="1" />
-              <text x={left - 8} y={y + 3} textAnchor="end" className="num fill-fg-3" fontSize="10">
+              <line x1={left} x2={width} y1={y} y2={y} className="stroke-chart-grid" strokeWidth="1" />
+              <text x={left - 8} y={y + 3} textAnchor="end" className="num fill-fg-3" fontSize="11">
                 {formatCentsCompact(Math.round(max * tick), currency)}
               </text>
             </g>
@@ -90,14 +101,14 @@ export function StackedColumns({
                 const barHeight = (value / max) * plotHeight;
                 const y = top + plotHeight - offset - barHeight;
                 offset += barHeight;
-                // A 1px gap between segments keeps adjacent greys distinguishable.
+                // A 2px gap of surface between segments, so no two fills ever touch.
                 return barHeight > 0 ? (
-                  <rect key={segment} x={x} y={y + 0.5} width={barWidth} height={Math.max(0, barHeight - 1)} rx="1.5" className={SEGMENT_FILL[segment] ?? "fill-fg-3"}>
+                  <rect key={segment} x={x} y={y + 1} width={barWidth} height={Math.max(0.5, barHeight - 2)} rx="2" className={SEGMENT_FILL[segment] ?? "fill-fg-3"}>
                     <title>{`${formatMonthKey(month.month)} · ${legend[segment] ?? ""}: ${formatCentsCompact(value, currency)}`}</title>
                   </rect>
                 ) : null;
               })}
-              <text x={x + barWidth / 2} y={height - 8} textAnchor="middle" className="num fill-fg-3" fontSize="10">
+              <text x={x + barWidth / 2} y={height - 8} textAnchor="middle" className="num fill-fg-3" fontSize="11">
                 {formatMonthKey(month.month)}
               </text>
             </g>
@@ -118,33 +129,25 @@ export function StackedColumns({
   );
 }
 
-/** A funnel drawn as centred bars whose widths are each stage's share of the first. */
-export function Funnel({ stages, label }: { stages: readonly { key: string; label: string; value: number }[]; label: string }) {
+/** Each stage as a bar whose length is its share of the first stage. */
+export function Funnel({ stages, label }: { stages: readonly { key: string; label: string; value: number; fill?: string }[]; label: string }) {
   const first = stages[0]?.value ?? 0;
-  const rowHeight = 34;
-  const width = 640;
-  const labelWidth = 150;
-  const plot = width - labelWidth - 56;
   return (
-    <svg viewBox={`0 0 ${width} ${stages.length * rowHeight}`} className="h-auto w-full" role="img" aria-label={label}>
-      {stages.map((stage, index) => {
+    <ul aria-label={label} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5">
+      {stages.map((stage) => {
         const share = first === 0 ? 0 : stage.value / first;
-        const barWidth = Math.max(2, plot * share);
-        const y = index * rowHeight;
         return (
-          <g key={stage.key}>
-            <text x="0" y={y + 20} className="fill-fg-2" fontSize="12">
-              {stage.label}
-            </text>
-            <rect x={labelWidth} y={y + 7} width={plot} height={18} rx="2" className="fill-hover" />
-            <rect x={labelWidth} y={y + 7} width={barWidth} height={18} rx="2" className="fill-fg-2" />
-            <text x={labelWidth + plot + 10} y={y + 20} className="num fill-fg" fontSize="12" fontWeight="600">
-              {stage.value}
-            </text>
-          </g>
+          <li key={stage.key} className="contents">
+            <span className="text-dense text-fg-2">{stage.label}</span>
+            <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="h-4 w-full" aria-hidden>
+              <rect x="0" y="0" width="100" height="8" rx="1.5" className="fill-chart-track" />
+              <rect x="0" y="0" width={Math.max(0.6, share * 100)} height="8" rx="1.5" className={stage.fill ?? "fill-series-1"} />
+            </svg>
+            <span className="num text-right text-dense font-semibold text-fg">{stage.value}</span>
+          </li>
         );
       })}
-    </svg>
+    </ul>
   );
 }
 

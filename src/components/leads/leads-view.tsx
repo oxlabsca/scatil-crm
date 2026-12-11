@@ -2,7 +2,7 @@
 
 import { useQueryStates } from "nuqs";
 
-import { LeadStatusBadge, Money, SlaBadge } from "@/components/status";
+import { LeadStatusBadge, Money, ServiceBadge, SlaBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -63,7 +63,7 @@ export function LeadsView({
     {
       key: "service",
       header: "Service",
-      cell: (row) => <span className="text-fg-2">{row.serviceModel ? SERVICE_MODEL_LABELS[row.serviceModel] : "–"}</span>,
+      cell: (row) => (row.serviceModel ? <ServiceBadge model={row.serviceModel} /> : <span className="text-fg-3">–</span>),
     },
     {
       key: "budget",

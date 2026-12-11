@@ -7,6 +7,7 @@ import { z } from "zod";
 import { type Capability } from "@/domain/permissions";
 import { DomainException, type DomainError, ok, type Result } from "@/domain/result";
 import { err } from "@/domain/result";
+import { findPostgresError } from "@/server/pg-errors";
 import { authorizeWorkspace, getSessionUser, type SessionUser, type WorkspaceContext } from "@/lib/tenant-guard";
 
 // Constraint names are part of the schema's contract, so they are a stable key
@@ -27,27 +28,6 @@ const CONSTRAINT_MESSAGES: Record<string, { message: string; field?: string }> =
   organizations_slug_uq: { message: "That workspace URL is taken.", field: "name" },
   members_organization_user_uq: { message: "That person is already a member of this workspace." },
 };
-
-interface PostgresErrorShape {
-  code: string;
-  constraint: string | null;
-}
-
-function findPostgresError(error: unknown): PostgresErrorShape | null {
-  // drizzle wraps driver errors and keeps the original on `cause`.
-  let current: unknown = error;
-  for (let depth = 0; depth < 4 && typeof current === "object" && current !== null; depth += 1) {
-    const candidate = current as { code?: unknown; constraint?: unknown; cause?: unknown };
-    if (typeof candidate.code === "string" && /^[0-9A-Z]{5}$/.test(candidate.code)) {
-      return {
-        code: candidate.code,
-        constraint: typeof candidate.constraint === "string" ? candidate.constraint : null,
-      };
-    }
-    current = candidate.cause;
-  }
-  return null;
-}
 
 function toDomainError(error: unknown, requestId: string, action: string): DomainError {
   if (error instanceof DomainException) return { ...error.error, requestId };

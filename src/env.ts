@@ -35,6 +35,7 @@ const serverSchema = z.object({
   RESEND_API_KEY: z.string().trim().min(1),
   EMAIL_FROM: emailSender,
   CRON_SECRET: z.string().min(32, "must be at least 32 characters"),
+  DISABLE_SIGNUP: z.preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false")),
   VERCEL_ENV: z.preprocess(
     emptyToUndefined,
     z.enum(["production", "preview", "development"]).optional(),
@@ -85,6 +86,7 @@ function loadServerEnv() {
     RESEND_API_KEY: parsed.RESEND_API_KEY,
     EMAIL_FROM: parsed.EMAIL_FROM,
     CRON_SECRET: parsed.CRON_SECRET,
+    DISABLE_SIGNUP: parsed.DISABLE_SIGNUP === "true",
     VERCEL_ENV: parsed.VERCEL_ENV ?? null,
   });
 }
